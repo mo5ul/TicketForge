@@ -31,6 +31,7 @@ class HoldConcurrencyTest{
         registry.add("app.jwt.secret",()->"dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=");
         registry.add("app.razorpay.key-id", () -> "rzp_test_dummy");
         registry.add("app.razorpay.key-secret", () -> "dummy_secret");
+        registry.add("app.razorpay.webhook-secret", ()-> "test-webhook-secret");
     }
     @Autowired HoldService holdService;
     @Autowired EventRepository events;
