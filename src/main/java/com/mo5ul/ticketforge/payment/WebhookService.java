@@ -14,10 +14,10 @@ public class WebhookService {
         this.seats = seats;
     }
     @Transactional
-    public void handle(String body) {
+    public boolean handle(String body) {
         JSONObject json = new JSONObject(body);
         if (!"payment.captured".equals(json.optString("event"))) {
-            return; 
+            return false;
         }
         JSONObject entity = json.getJSONObject("payload")
                 .getJSONObject("payment").getJSONObject("entity");
@@ -25,10 +25,11 @@ public class WebhookService {
         String paymentId = entity.getString("id");
         Payment payment = payments.findByOrderIdForUpdate(orderId).orElse(null);
         if (payment == null || payment.isPaid()) {
-            return; 
+            return false;
         }
         EventSeat seat = seats.findByIdForUpdate(payment.getSeatId()).orElseThrow();
         payment.markPaid(paymentId, Instant.now());
         seat.book();
+        return true;
     }
 }
