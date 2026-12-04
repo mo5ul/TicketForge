@@ -21,4 +21,7 @@ public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
                 s.holdExpiresAt=null
         where s.status=com.mo5ul.ticketforge.event.SeatStatus.HELD and s.holdExpiresAt < :now""")
     int releaseExpired(@Param("now")Instant now);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from EventSeat s where s.id = :seatId")
+    Optional<EventSeat> findByIdForUpdate(@Param("seatId") Long seatId);
 }

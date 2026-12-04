@@ -36,4 +36,11 @@ public class Payment{
     public String getProviderPaymentId(){return providerPaymentId;}
     public String getStatus(){return status;}
     public Instant getPaidAt(){return paidAt;}
+    public Long getSeatId() { return seatId; }
+    public boolean isPaid() { return "PAID".equals(status); }
+    public void markPaid(String providerPaymentId, Instant now) {
+        this.status = "PAID";
+        this.providerPaymentId = providerPaymentId;
+        this.paidAt = now;
+    }
 }
