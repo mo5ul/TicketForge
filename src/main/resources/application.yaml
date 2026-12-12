@@ -1,8 +1,10 @@
+server:
+  port: ${PORT:8080}
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/ticketforge
-    username: ticketforge
-    password: ticketforge
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ticketforge}
+    username: ${DB_USER:ticketforge}
+    password: ${DB_PASSWORD:ticketforge}
   jpa:
     open-in-view: false
     hibernate:
