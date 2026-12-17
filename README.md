@@ -4,6 +4,9 @@
 
 TicketForge is the backend of a ticket-booking system, like the one behind a concert or movie booking site. Users pick a specific seat, hold it for a few minutes, pay online, and the seat is theirs. Built with Java 21, Spring Boot 4 and PostgreSQL.
 
+**Live demo:** https://ticketforge-t4v7.onrender.com
+Hosted on a free tier: the first request after inactivity can take up to ~90 seconds while the app wakes up.
+
 ## The Problem
 
 When a popular event opens, thousands of people click at the same moment, often on the same seat. A booking system has to guarantee that **a seat is never sold to two people**, and that guarantee must survive:
@@ -89,7 +92,7 @@ docker compose up -d
 - Pessimistic locking is used on the hot path because a popular seat is high contention.
 - The Razorpay order call happens while a row lock is held. That is acceptable at this scale; at higher load I would create the order outside the transaction.
 - Payments run in Razorpay test mode only.
-- Not built yet: frontend, deployment, rate limiting, email notifications.
+- Not built yet: frontend, rate limiting, email notifications.
 
 ## Author
 
