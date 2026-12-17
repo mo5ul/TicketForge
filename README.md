@@ -4,7 +4,7 @@
 
 TicketForge is the backend of a ticket-booking system, like the one behind a concert or movie booking site. Users pick a specific seat, hold it for a few minutes, pay online, and the seat is theirs. Built with Java 21, Spring Boot 4 and PostgreSQL.
 
-**Live demo:** https://ticketforge-t4v7.onrender.com
+**Live demo (API):** https://ticketforge-t4v7.onrender.com/api/events
 Hosted on a free tier: the first request after inactivity can take up to ~90 seconds while the app wakes up.
 
 ## The Problem
