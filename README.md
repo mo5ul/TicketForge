@@ -91,7 +91,7 @@ docker compose up -d
 
 - Pessimistic locking is used on the hot path because a popular seat is high contention.
 - The Razorpay order call happens while a row lock is held. That is acceptable at this scale; at higher load I would create the order outside the transaction.
-- Payments run in Razorpay test mode only.
+- Payments run in Razorpay test mode; the webhook has been verified end to end on the live deployment
 - Not built yet: frontend, rate limiting, email notifications.
 
 ## Author
