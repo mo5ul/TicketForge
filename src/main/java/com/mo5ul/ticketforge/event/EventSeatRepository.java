@@ -24,4 +24,6 @@ public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from EventSeat s where s.id = :seatId")
     Optional<EventSeat> findByIdForUpdate(@Param("seatId") Long seatId);
+    @Query("select s from EventSeat s where s.heldBy = :userId and s.status in :statuses order by s.eventId, s.rowLabel, s.seatNumber")
+    List<EventSeat> findForUser(@Param("userId") Long userId, @Param("statuses") java.util.Collection<SeatStatus> statuses);
 }
