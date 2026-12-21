@@ -44,6 +44,8 @@ A naive "check if the seat is free, then mark it taken" fails here, because two 
 - Manual booking override (admin only)
 - Versioned database schema with Flyway
 - Money stored as integer paise, never floats
+- `GET /api/me/bookings` for a user's held and booked seats
+- Consistent JSON error responses and configurable CORS
 
 ## Proof: Tests
 
@@ -57,8 +59,10 @@ Tests run against a real PostgreSQL instance started by Testcontainers, not an i
 | 200 users compete for a seat whose hold expired | exactly 1 wins, late confirmations fail |
 | 50 simultaneous deliveries of the same webhook | the booking is applied exactly once |
 | Tampered, unsigned or wrongly signed webhook | rejected |
+| Bookings list with live holds, booked seats, an expired hold and another user's seat | only the user's live holds and bookings are returned |
+| Error handler on a conflict, a status error and an unexpected error | consistent JSON, no internal details leaked |
 
-11 tests, run automatically on every push with GitHub Actions.
+15 tests, run automatically on every push with GitHub Actions.
 
 ## API
 
@@ -70,6 +74,7 @@ Tests run against a real PostgreSQL instance started by Testcontainers, not an i
 | GET | /api/events/{id}/seats | public | Seat map with status |
 | POST | /api/events | admin | Create event and seat grid |
 | POST | /api/events/{eventId}/seats/{seatId}/hold | user | Hold a seat for 10 minutes |
+| GET | /api/me/bookings | user | List my held and booked seats |
 | POST | /api/events/{eventId}/seats/{seatId}/order | user | Create a Razorpay order |
 | POST | /api/events/{eventId}/seats/{seatId}/confirm | admin | Manual booking override |
 | POST | /api/payments/webhook | signature | Razorpay payment callback |
@@ -91,7 +96,9 @@ docker compose up -d
 
 - Pessimistic locking is used on the hot path because a popular seat is high contention.
 - The Razorpay order call happens while a row lock is held. That is acceptable at this scale; at higher load I would create the order outside the transaction.
-- Payments run in Razorpay test mode; the webhook has been verified end to end on the live deployment
+- Payments run in Razorpay test mode. The webhook flow has been verified end to end on the live deployment: a test payment on the live site made the server book the seat with no manual confirm.
+- Errors use one consistent JSON shape (`status`, `error`, `message`) via a global exception handler.
+- CORS is restricted to configured origins (`CORS_ALLOWED_ORIGINS`).
 - Not built yet: frontend, rate limiting, email notifications.
 
 ## Author
