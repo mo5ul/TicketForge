@@ -2,7 +2,7 @@
 
 ![Tests](https://github.com/mo5ul/TicketForge/actions/workflows/test.yml/badge.svg)
 
-TicketForge is the backend of a ticket-booking system, like the one behind a concert or movie booking site. Users pick a specific seat, hold it for a few minutes, pay online, and the seat is theirs. Built with Java 21, Spring Boot 4 and PostgreSQL.
+TicketForge is a ticket-booking system, like the one behind a concert or movie booking site. Users pick a specific seat, hold it for a few minutes, pay online, and the seat is theirs. The backend is built with Java 21, Spring Boot 4 and PostgreSQL, with a React frontend.
 
 **Live demo (API):** https://ticketforge-t4v7.onrender.com/api/events
 Hosted on a free tier: the first request after inactivity can take up to ~90 seconds while the app wakes up.
@@ -41,15 +41,17 @@ A naive "check if the seat is free, then mark it taken" fails here, because two 
 - 10-minute seat holds with automatic release of expired holds
 - Razorpay order creation for held seats (test mode)
 - Signed, idempotent payment webhook
+- "My bookings" endpoint listing a user's held and booked seats
+- Consistent JSON error responses from a global exception handler
+- CORS restricted to configured origins
 - Manual booking override (admin only)
 - Versioned database schema with Flyway
 - Money stored as integer paise, never floats
-- `GET /api/me/bookings` for a user's held and booked seats
-- Consistent JSON error responses and configurable CORS
+- React frontend: event list, live seat map (available, held, booked) and login / sign-up
 
 ## Proof: Tests
 
-Tests run against a real PostgreSQL instance started by Testcontainers, not an in-memory fake. Every concurrency test was also run with its lock removed to confirm it fails.
+Tests run against a real PostgreSQL instance started by Testcontainers, not an in-memory fake. The key concurrency tests were also run with their locks removed to confirm they fail.
 
 | Scenario | Expected result |
 |---|---|
@@ -59,8 +61,8 @@ Tests run against a real PostgreSQL instance started by Testcontainers, not an i
 | 200 users compete for a seat whose hold expired | exactly 1 wins, late confirmations fail |
 | 50 simultaneous deliveries of the same webhook | the booking is applied exactly once |
 | Tampered, unsigned or wrongly signed webhook | rejected |
-| Bookings list with live holds, booked seats, an expired hold and another user's seat | only the user's live holds and bookings are returned |
-| Error handler on a conflict, a status error and an unexpected error | consistent JSON, no internal details leaked |
+| My bookings after holds expire or other users hold seats | expired holds and other users' seats are excluded |
+| Validation, conflict and unexpected errors | consistent JSON, no internal details leaked |
 
 15 tests, run automatically on every push with GitHub Actions.
 
@@ -81,15 +83,27 @@ Tests run against a real PostgreSQL instance started by Testcontainers, not an i
 
 ## Tech Stack
 
-Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 16, Flyway, Razorpay, JUnit 5, Testcontainers, GitHub Actions.
+**Backend:** Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 16, Flyway, Razorpay, JUnit 5, Testcontainers.
+**Frontend:** React, Vite.
+**Delivery:** Docker, GitHub Actions, Render, Neon.
 
 ## Run It
+
+Backend:
 
 ```powershell
 docker compose up -d
 # set JWT_SECRET, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
 .\mvnw.cmd spring-boot:run
 .\mvnw.cmd test
+```
+
+Frontend (talks to the live API by default; set `VITE_API_URL` to use a local backend):
+
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
 ## Design Decisions and Limitations
@@ -99,7 +113,7 @@ docker compose up -d
 - Payments run in Razorpay test mode. The webhook flow has been verified end to end on the live deployment: a test payment on the live site made the server book the seat with no manual confirm.
 - Errors use one consistent JSON shape (`status`, `error`, `message`) via a global exception handler.
 - CORS is restricted to configured origins (`CORS_ALLOWED_ORIGINS`).
-- Not built yet: frontend, rate limiting, email notifications.
+- Not built yet: seat holding and checkout in the frontend, a deployed frontend, rate limiting, email notifications.
 
 ## Author
 
