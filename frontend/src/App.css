@@ -19,10 +19,19 @@
   gap: 14px;
 }
 .card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
   background: #1b1e27;
   border: 1px solid #2b3040;
   border-radius: 12px;
   padding: 18px 20px;
+}
+.card:hover {
+  border-color: #5b6cff;
 }
 .card h2 {
   margin: 0 0 6px;
@@ -42,4 +51,95 @@
 }
 .error {
   color: #ff7b7b;
+}
+.back {
+  background: none;
+  border: none;
+  color: #8f9bff;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 16px;
+}
+.event-title {
+  margin: 0 0 4px;
+}
+.stage {
+  margin: 28px auto 20px;
+  max-width: 420px;
+  text-align: center;
+  padding: 8px;
+  border-radius: 6px 6px 40px 40px;
+  background: #242838;
+  color: #8b92a3;
+  letter-spacing: 0.3em;
+  font-size: 0.75rem;
+}
+.seat-grid {
+  display: grid;
+  gap: 8px;
+  justify-content: center;
+}
+.seat-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row-label {
+  width: 18px;
+  color: #8b92a3;
+  font-size: 0.85rem;
+}
+.seat {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px 8px 4px 4px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #12141b;
+}
+.seat.available {
+  background: #4cc38a;
+  cursor: pointer;
+}
+.seat.available:hover {
+  background: #6fdca8;
+}
+.seat.held {
+  background: #e5b94b;
+  cursor: not-allowed;
+}
+.seat.booked {
+  background: #3a3f50;
+  color: #7a8092;
+  cursor: not-allowed;
+}
+.seat.selected {
+  background: #5b6cff;
+  color: #fff;
+  border-color: #fff;
+}
+.legend {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  margin-top: 22px;
+  color: #9aa0ad;
+  font-size: 0.85rem;
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+.dot.available { background: #4cc38a; }
+.dot.held { background: #e5b94b; }
+.dot.booked { background: #3a3f50; }
+.summary {
+  margin-top: 20px;
+  text-align: center;
+  font-weight: 600;
 }
