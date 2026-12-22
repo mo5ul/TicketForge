@@ -1,26 +1,59 @@
 import { useEffect, useState } from 'react'
-import { getEvents } from './api'
+import { getEvents, loadSession, saveSession } from './api'
 import { formatDate } from './format'
 import SeatMap from './SeatMap'
+import AuthForm from './AuthForm'
 import './App.css'
 export default function App() {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [current, setCurrent] = useState(null)
+  const [session, setSession] = useState(loadSession)
+  const [showAuth, setShowAuth] = useState(false)
   useEffect(() => {
     getEvents()
       .then(setEvents)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
+  function handleAuthed(newSession) {
+    saveSession(newSession)
+    setSession(newSession)
+    setShowAuth(false)
+  }
+  function logout() {
+    saveSession(null)
+    setSession(null)
+  }
   return (
     <div className="page">
       <header className="header">
-        <h1>TicketForge</h1>
-        <p>Pick an event, hold your seat, pay, done.</p>
+        <div>
+          <h1>TicketForge</h1>
+          <p>Pick an event, hold your seat, pay, done.</p>
+        </div>
+        <div className="account">
+          {session ? (
+            <>
+              <span>{session.email}</span>
+              <button className="btn secondary" onClick={logout}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <button className="btn" onClick={() => setShowAuth(true)}>
+              Log in
+            </button>
+          )}
+        </div>
       </header>
-      {current ? (
+      {showAuth && !session ? (
+        <AuthForm
+          onAuthed={handleAuthed}
+          onCancel={() => setShowAuth(false)}
+        />
+      ) : current ? (
         <SeatMap
           key={current.id}
           event={current}

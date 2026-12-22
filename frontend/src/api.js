@@ -1,9 +1,47 @@
 export const API_URL =
   import.meta.env.VITE_API_URL ?? 'https://ticketforge-t4v7.onrender.com'
-async function get(path) {
-  const res = await fetch(`${API_URL}${path}`)
-  if (!res.ok) throw new Error(`Server returned ${res.status}`)
-  return res.json()
+
+const SESSION_KEY = 'ticketforge.session'
+export function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY))
+  } catch {
+    return null
+  }
 }
-export const getEvents = () => get('/api/events')
-export const getSeats = (eventId) => get(`/api/events/${eventId}/seats`)
+export function saveSession(session) {
+  try {
+    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    else localStorage.removeItem(SESSION_KEY)
+  } catch {
+  }
+}
+async function request(path, { method = 'GET', body, token } = {}) {
+  const headers = {}
+  if (body) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const text = await res.text()
+  const data = text ? JSON.parse(text) : null
+
+  if (!res.ok) {
+    throw new Error(data?.message ?? `Server returned ${res.status}`)
+  }
+  return data
+}
+export const getEvents = () => request('/api/events')
+export const getSeats = (eventId) => request(`/api/events/${eventId}/seats`)
+async function authenticate(path, email, password) {
+  const data = await request(path, { method: 'POST', body: { email, password } })
+  const token = data.token ?? data.accessToken
+  if (!token) throw new Error('Login response had no token')
+  return { token, email }
+}
+export const login = (email, password) =>
+  authenticate('/api/auth/login', email, password)
+export const register = (email, password) =>
+  authenticate('/api/auth/register', email, password)
