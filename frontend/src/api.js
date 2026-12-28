@@ -51,3 +51,4 @@ export const holdSeat = (eventId, seatId, token) =>
     token,
     }
   )
+export const getMyBookings = (token) => request('/api/me/bookings', { token })

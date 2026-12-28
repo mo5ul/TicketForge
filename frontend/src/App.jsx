@@ -3,6 +3,7 @@ import { getEvents, loadSession, saveSession } from './api'
 import { formatDate } from './format'
 import SeatMap from './SeatMap'
 import AuthForm from './AuthForm'
+import MyBookings from './MyBookings'
 import './App.css'
 export default function App() {
   const [events, setEvents] = useState([])
@@ -11,6 +12,7 @@ export default function App() {
   const [current, setCurrent] = useState(null)
   const [session, setSession] = useState(loadSession)
   const [showAuth, setShowAuth] = useState(false)
+  const [showBookings, setShowBookings] = useState(false)
   useEffect(() => {
     getEvents()
       .then(setEvents)
@@ -25,6 +27,52 @@ export default function App() {
   function logout() {
     saveSession(null)
     setSession(null)
+    setShowBookings(false)
+  }
+  function goHome() {
+    setCurrent(null)
+    setShowBookings(false)
+  }
+  let content
+  if (showAuth && !session) {
+    content = (
+      <AuthForm onAuthed={handleAuthed} onCancel={() => setShowAuth(false)} />
+    )
+  } else if (showBookings && session) {
+    content = <MyBookings session={session} onBack={goHome} />
+  } else if (current) {
+    content = (
+      <SeatMap
+        key={current.id}
+        event={current}
+        session={session}
+        onBack={goHome}
+        onNeedLogin={() => setShowAuth(true)}
+      />
+    )
+  } else {
+    content = (
+      <>
+        {loading && (
+          <p className="note">
+            Loading events… the server is on a free tier, so the first load can
+            take up to a minute.
+          </p>
+        )}
+        {error && <p className="note error">Could not load events: {error}</p>}
+        <ul className="events">
+          {events.map((ev) => (
+            <li key={ev.id}>
+              <button className="card" onClick={() => setCurrent(ev)}>
+                <h2>{ev.name}</h2>
+                <p className="venue">{ev.venue}</p>
+                <p className="date">{formatDate(ev.startsAt)}</p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
   }
   return (
     <div className="page">
@@ -36,6 +84,15 @@ export default function App() {
         <div className="account">
           {session ? (
             <>
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  setCurrent(null)
+                  setShowBookings(true)
+                }}
+              >
+                My bookings
+              </button>
               <span>{session.email}</span>
               <button className="btn secondary" onClick={logout}>
                 Log out
@@ -48,43 +105,7 @@ export default function App() {
           )}
         </div>
       </header>
-      {showAuth && !session ? (
-        <AuthForm
-          onAuthed={handleAuthed}
-          onCancel={() => setShowAuth(false)}
-        />
-      ) : current ? (
-                <SeatMap
-          key={current.id}
-          event={current}
-          session={session}
-          onBack={() => setCurrent(null)}
-          onNeedLogin={() => setShowAuth(true)}
-        />
-      ) : (
-        <>
-          {loading && (
-            <p className="note">
-              Loading events… the server is on a free tier, so the first load
-              can take up to a minute.
-            </p>
-          )}
-          {error && (
-            <p className="note error">Could not load events: {error}</p>
-          )}
-          <ul className="events">
-            {events.map((ev) => (
-              <li key={ev.id}>
-                <button className="card" onClick={() => setCurrent(ev)}>
-                  <h2>{ev.name}</h2>
-                  <p className="venue">{ev.venue}</p>
-                  <p className="date">{formatDate(ev.startsAt)}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {content}
     </div>
   )
 }

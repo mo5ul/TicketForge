@@ -1,49 +1,36 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getSeats, holdSeat } from './api'
+import { getMyBookings, getSeats, holdSeat } from './api'
 import { formatPrice } from './format'
-function useCountdown(expiresAt) {
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    if (!expiresAt) return
-    const timer = setInterval(() => setTick((n) => n + 1), 1000)
-    return () => clearInterval(timer)
-  }, [expiresAt])
-
-  if (!expiresAt) return null
-  return Math.max(0, Math.floor((new Date(expiresAt) - Date.now()) / 1000))
-}
-function formatClock(totalSeconds) {
-  const m = Math.floor(totalSeconds / 60)
-  const s = String(totalSeconds % 60).padStart(2, '0')
-  return `${m}:${s}`
-}
+import Countdown from './Countdown'
 export default function SeatMap({ event, session, onBack, onNeedLogin }) {
   const [seats, setSeats] = useState([])
+  const [mine, setMine] = useState([]) 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
-  const [hold, setHold] = useState(null)
   const [holding, setHolding] = useState(false)
   const [holdError, setHoldError] = useState(null)
-  const loadSeats = useCallback(
-    () =>
-      getSeats(event.id)
-        .then(setSeats)
-        .catch((e) => setError(e.message)),
-    [event.id],
-  )
-  useEffect(() => {
-    loadSeats().finally(() => setLoading(false))
-  }, [loadSeats])
-  const remaining = useCountdown(hold?.expiresAt)
-  useEffect(() => {
-    if (hold && remaining === 0) {
-      setHold(null)
-      loadSeats()
+  const token = session?.token
+  const loadSeats = useCallback(async () => {
+    try {
+      const [seatList, bookings] = await Promise.all([
+        getSeats(event.id),
+        token ? getMyBookings(token).catch(() => []) : Promise.resolve([]),
+      ])
+      setSeats(seatList)
+      setMine(bookings.filter((b) => b.eventId === event.id))
+      setError(null)
+    } catch (e) {
+      setError(e.message)
     }
-  }, [hold, remaining, loadSeats])
+  }, [event.id, token])
+    useEffect(() => {
+    loadSeats().finally(() => setLoading(false))
+    const timer = setInterval(loadSeats, 10000)
+    return () => clearInterval(timer)
+  }, [loadSeats])
   async function handleHold() {
-    if (!session) {
+    if (!token) {
       onNeedLogin()
       return
     }
@@ -54,8 +41,7 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
     setHolding(true)
     setHoldError(null)
     try {
-      const result = await holdSeat(event.id, selected.id, session.token)
-      setHold({ seatId: result.seatId, expiresAt: result.holdExpiresAt })
+      await holdSeat(event.id, selected.id, token)
       setSelected(null)
     } catch (e) {
       setHoldError(e.message)
@@ -64,12 +50,12 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
       loadSeats()
     }
   }
+  const mineBySeat = new Map(mine.map((b) => [b.seatId, b]))
   const rows = new Map()
   for (const seat of seats) {
     if (!rows.has(seat.rowLabel)) rows.set(seat.rowLabel, [])
     rows.get(seat.rowLabel).push(seat)
   }
-  const heldSeat = hold ? seats.find((s) => s.id === hold.seatId) : null
   return (
     <div>
       <button className="back" onClick={onBack}>
@@ -85,18 +71,20 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
           <div key={label} className="seat-row">
             <span className="row-label">{label}</span>
             {rowSeats.map((seat) => {
-              const isMine = hold && seat.id === hold.seatId
-              const status = isMine ? 'mine' : seat.status.toLowerCase()
+              const booking = mineBySeat.get(seat.id)
+              const isMineHeld = booking?.status === 'HELD'
+              const status = isMineHeld ? 'mine' : seat.status.toLowerCase()
               const isSelected =
                 selected?.rowLabel === seat.rowLabel &&
                 selected?.seatNumber === seat.seatNumber
+              const who = booking ? ' (yours)' : ''
               return (
                 <button
                   key={`${seat.rowLabel}${seat.seatNumber}`}
                   className={`seat ${status} ${isSelected ? 'selected' : ''}`}
                   disabled={seat.status !== 'AVAILABLE'}
                   onClick={() => setSelected(seat)}
-                  title={`${seat.rowLabel}${seat.seatNumber} · ${isMine ? 'HELD BY YOU' : seat.status}`}
+                  title={`${seat.rowLabel}${seat.seatNumber} · ${seat.status}${who}`}
                 >
                   {seat.seatNumber}
                 </button>
@@ -111,17 +99,7 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
         <span><i className="dot held" /> Held by someone</span>
         <span><i className="dot booked" /> Booked</span>
       </div>
-      {hold && (
-        <div className="hold-box">
-          <p>
-            Seat {heldSeat ? `${heldSeat.rowLabel}${heldSeat.seatNumber}` : hold.seatId}{' '}
-            is held for you.
-          </p>
-          <p className="countdown">{formatClock(remaining ?? 0)} left</p>
-          <p className="note">Checkout comes in the next step.</p>
-        </div>
-      )}
-      {selected && !hold && (
+      {selected && (
         <div className="hold-box">
           <p>
             Selected seat {selected.rowLabel}
@@ -130,13 +108,40 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
           <button className="btn" onClick={handleHold} disabled={holding}>
             {holding
               ? 'Holding…'
-              : session
+              : token
                 ? 'Hold this seat for 10 minutes'
                 : 'Log in to hold this seat'}
           </button>
         </div>
       )}
       {holdError && <p className="note error">{holdError}</p>}
+      {mine.length > 0 && (
+        <div className="hold-box">
+          <h3>Your seats for this event</h3>
+          <ul className="my-seats">
+            {mine.map((b) => (
+              <li key={b.seatId}>
+                <span>
+                  {b.rowLabel}
+                  {b.seatNumber} · {formatPrice(b.pricePaise)}
+                </span>
+                {b.status === 'HELD' ? (
+                  <span>
+                    <Countdown
+                      expiresAt={b.holdExpiresAt}
+                      onExpire={() => setTimeout(loadSeats, 1500)}
+                    />{' '}
+                    left
+                  </span>
+                ) : (
+                  <strong>Booked</strong>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="note">Checkout comes in the next step.</p>
+        </div>
+      )}
     </div>
   )
 }

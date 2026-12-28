@@ -1,10 +1,12 @@
 package com.mo5ul.ticketforge.event;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 @Service
 public class EventService{
     private final EventRepository events;
@@ -33,6 +35,8 @@ public class EventService{
         if (!events.existsById(eventId)){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
         }
-        return seats.findByEventIdOrderByRowLabelAscSeatNumberAsc(eventId).stream().map(SeatResponse::from).toList();
+                Instant now = Instant.now();
+        return seats.findByEventIdOrderByRowLabelAscSeatNumberAsc(eventId).stream()
+                .map(s -> SeatResponse.from(s, now)).toList();
     }
 }
