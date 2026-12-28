@@ -208,3 +208,26 @@
   cursor: pointer;
   padding: 0;
 }
+.seat.mine {
+  background: #5b6cff;
+  color: #fff;
+  cursor: not-allowed;
+}
+.dot.mine { background: #5b6cff; }
+.hold-box {
+  margin: 22px auto 0;
+  max-width: 340px;
+  text-align: center;
+  background: #1b1e27;
+  border: 1px solid #2b3040;
+  border-radius: 12px;
+  padding: 16px;
+}
+.hold-box p {
+  margin: 0 0 10px;
+}
+.countdown {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

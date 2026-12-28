@@ -54,10 +54,12 @@ export default function App() {
           onCancel={() => setShowAuth(false)}
         />
       ) : current ? (
-        <SeatMap
+                <SeatMap
           key={current.id}
           event={current}
+          session={session}
           onBack={() => setCurrent(null)}
+          onNeedLogin={() => setShowAuth(true)}
         />
       ) : (
         <>

@@ -45,3 +45,9 @@ export const login = (email, password) =>
   authenticate('/api/auth/login', email, password)
 export const register = (email, password) =>
   authenticate('/api/auth/register', email, password)
+export const holdSeat = (eventId, seatId, token) =>
+  request(`/api/events/${eventId}/seats/${seatId}/hold`, {
+    method: 'POST',
+    token,
+    }
+  )
