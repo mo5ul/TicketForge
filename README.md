@@ -117,4 +117,4 @@ npm run dev
 
 ## Author
 
-Mohul Roy Chowdhury ([mo5ul](https://github.com/mo5ul))
+Mohul Roy Chowdhury ([mo5ul](https://github.com/mo5ul)) 
