@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getMyBookings, getSeats, holdSeat } from './api'
+import { createOrder, getMyBookings, getSeats, holdSeat } from './api'
 import { formatPrice } from './format'
+import { openCheckout } from './razorpay'
 import Countdown from './Countdown'
 export default function SeatMap({ event, session, onBack, onNeedLogin }) {
   const [seats, setSeats] = useState([])
@@ -10,6 +11,9 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
   const [selected, setSelected] = useState(null)
   const [holding, setHolding] = useState(false)
   const [holdError, setHoldError] = useState(null)
+  const [payingSeat, setPayingSeat] = useState(null) 
+  const [confirmingSeat, setConfirmingSeat] = useState(null) 
+  const [payError, setPayError] = useState(null)
   const token = session?.token
   const loadSeats = useCallback(async () => {
     try {
@@ -24,11 +28,34 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
       setError(e.message)
     }
   }, [event.id, token])
-    useEffect(() => {
+  useEffect(() => {
     loadSeats().finally(() => setLoading(false))
     const timer = setInterval(loadSeats, 10000)
     return () => clearInterval(timer)
   }, [loadSeats])
+  useEffect(() => {
+    if (confirmingSeat == null) return
+    let tries = 0
+    const timer = setInterval(async () => {
+      tries += 1
+      await loadSeats()
+      if (tries >= 15) {
+        setConfirmingSeat(null)
+        setPayError(
+          'Payment received, but confirmation is taking longer than usual. Refresh in a moment.',
+        )
+      }
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [confirmingSeat, loadSeats])
+  useEffect(() => {
+    if (
+      confirmingSeat != null &&
+      mine.some((b) => b.seatId === confirmingSeat && b.status === 'BOOKED')
+    ) {
+      setConfirmingSeat(null)
+    }
+  }, [mine, confirmingSeat])
   async function handleHold() {
     if (!token) {
       onNeedLogin()
@@ -50,12 +77,37 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
       loadSeats()
     }
   }
+  async function handlePay(booking) {
+    setPayError(null)
+    setPayingSeat(booking.seatId)
+    try {
+      const order = await createOrder(event.id, booking.seatId, token)
+      await openCheckout({
+        order,
+        email: session.email,
+        description: `${event.name} · seat ${booking.rowLabel}${booking.seatNumber}`,
+        onPaid: () => {
+          setPayingSeat(null)
+          setConfirmingSeat(booking.seatId)
+        },
+        onDismiss: () => setPayingSeat(null),
+        onFailed: (message) => {
+          setPayingSeat(null)
+          setPayError(message ?? 'Payment failed')
+        },
+      })
+    } catch (e) {
+      setPayingSeat(null)
+      setPayError(e.message)
+    }
+  }
   const mineBySeat = new Map(mine.map((b) => [b.seatId, b]))
   const rows = new Map()
   for (const seat of seats) {
     if (!rows.has(seat.rowLabel)) rows.set(seat.rowLabel, [])
     rows.get(seat.rowLabel).push(seat)
   }
+  const busy = payingSeat != null || confirmingSeat != null
   return (
     <div>
       <button className="back" onClick={onBack}>
@@ -126,12 +178,22 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
                   {b.seatNumber} · {formatPrice(b.pricePaise)}
                 </span>
                 {b.status === 'HELD' ? (
-                  <span>
+                  <span className="seat-actions">
                     <Countdown
                       expiresAt={b.holdExpiresAt}
                       onExpire={() => setTimeout(loadSeats, 1500)}
-                    />{' '}
-                    left
+                    />
+                    {confirmingSeat === b.seatId ? (
+                      <em>Confirming payment…</em>
+                    ) : (
+                      <button
+                        className="btn small"
+                        onClick={() => handlePay(b)}
+                        disabled={busy}
+                      >
+                        {payingSeat === b.seatId ? 'Opening…' : 'Pay now'}
+                      </button>
+                    )}
                   </span>
                 ) : (
                   <strong>Booked</strong>
@@ -139,7 +201,7 @@ export default function SeatMap({ event, session, onBack, onNeedLogin }) {
               </li>
             ))}
           </ul>
-          <p className="note">Checkout comes in the next step.</p>
+          {payError && <p className="note error">{payError}</p>}
         </div>
       )}
     </div>

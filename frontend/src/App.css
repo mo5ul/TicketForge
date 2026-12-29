@@ -257,3 +257,12 @@
 .card.static:hover {
   border-color: #2b3040;
 }
+.seat-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn.small {
+  padding: 5px 12px;
+  font-size: 0.85rem;
+}

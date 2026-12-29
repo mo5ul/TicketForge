@@ -52,3 +52,8 @@ export const holdSeat = (eventId, seatId, token) =>
     }
   )
 export const getMyBookings = (token) => request('/api/me/bookings', { token })
+export const createOrder = (eventId, seatId, token) =>
+  request(`/api/events/${eventId}/seats/${seatId}/order`, {
+    method: 'POST',
+    token,
+  })
