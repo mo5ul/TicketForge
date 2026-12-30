@@ -1,6 +1,6 @@
 export const API_URL =
   import.meta.env.VITE_API_URL ?? 'https://ticketforge-t4v7.onrender.com'
-
+export const SESSION_EXPIRED_EVENT = 'ticketforge:session-expired'
 const SESSION_KEY = 'ticketforge.session'
 export function loadSession() {
   try {
@@ -25,9 +25,13 @@ async function request(path, { method = 'GET', body, token } = {}) {
     headers,
     body: body ? JSON.stringify(body) : undefined,
   })
+  if (res.status === 401 && token) {
+    saveSession(null)
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    throw new Error('Your login has expired. Please log in again.')
+  }
   const text = await res.text()
   const data = text ? JSON.parse(text) : null
-
   if (!res.ok) {
     throw new Error(data?.message ?? `Server returned ${res.status}`)
   }
@@ -49,8 +53,7 @@ export const holdSeat = (eventId, seatId, token) =>
   request(`/api/events/${eventId}/seats/${seatId}/hold`, {
     method: 'POST',
     token,
-    }
-  )
+  })
 export const getMyBookings = (token) => request('/api/me/bookings', { token })
 export const createOrder = (eventId, seatId, token) =>
   request(`/api/events/${eventId}/seats/${seatId}/order`, {

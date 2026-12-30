@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getEvents, loadSession, saveSession } from './api'
+import {
+  SESSION_EXPIRED_EVENT,
+  getEvents,
+  loadSession,
+  saveSession,
+} from './api'
 import { formatDate } from './format'
 import SeatMap from './SeatMap'
 import AuthForm from './AuthForm'
@@ -16,6 +21,7 @@ export default function App() {
   const [session, setSession] = useState(loadSession)
   const [showAuth, setShowAuth] = useState(false)
   const [showBookings, setShowBookings] = useState(false)
+  const [notice, setNotice] = useState(null)
   useEffect(() => {
     let cancelled = false
     let timer
@@ -47,10 +53,21 @@ export default function App() {
       clearTimeout(timer)
     }
   }, [])
+  useEffect(() => {
+    function onExpired() {
+      setSession(null)
+      setShowBookings(false)
+      setNotice('Your login has expired. Please log in again.')
+      setShowAuth(true)
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [])
   function handleAuthed(newSession) {
     saveSession(newSession)
     setSession(newSession)
     setShowAuth(false)
+    setNotice(null)
   }
   function logout() {
     saveSession(null)
@@ -61,10 +78,17 @@ export default function App() {
     setCurrent(null)
     setShowBookings(false)
   }
+  function cancelAuth() {
+    setShowAuth(false)
+    setNotice(null)
+  }
   let content
   if (showAuth && !session) {
     content = (
-      <AuthForm onAuthed={handleAuthed} onCancel={() => setShowAuth(false)} />
+      <>
+        {notice && <p className="note error">{notice}</p>}
+        <AuthForm onAuthed={handleAuthed} onCancel={cancelAuth} />
+      </>
     )
   } else if (showBookings && session) {
     content = <MyBookings session={session} onBack={goHome} />
