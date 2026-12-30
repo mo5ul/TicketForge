@@ -5,19 +5,47 @@ import SeatMap from './SeatMap'
 import AuthForm from './AuthForm'
 import MyBookings from './MyBookings'
 import './App.css'
+const RETRY_EVERY_MS = 4000
+const GIVE_UP_AFTER_MS = 3 * 60 * 1000
 export default function App() {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [waking, setWaking] = useState(false)
   const [error, setError] = useState(null)
   const [current, setCurrent] = useState(null)
   const [session, setSession] = useState(loadSession)
   const [showAuth, setShowAuth] = useState(false)
   const [showBookings, setShowBookings] = useState(false)
   useEffect(() => {
-    getEvents()
-      .then(setEvents)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false))
+    let cancelled = false
+    let timer
+    const startedAt = Date.now()
+    async function load() {
+      try {
+        const data = await getEvents()
+        if (cancelled) return
+        setEvents(data)
+        setError(null)
+        setWaking(false)
+        setLoading(false)
+      } catch (e) {
+        if (cancelled) return
+        const unreachable = e instanceof TypeError
+        if (unreachable && Date.now() - startedAt < GIVE_UP_AFTER_MS) {
+          setWaking(true)
+          timer = setTimeout(load, RETRY_EVERY_MS)
+        } else {
+          setError(e.message)
+          setWaking(false)
+          setLoading(false)
+        }
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [])
   function handleAuthed(newSession) {
     saveSession(newSession)
@@ -53,10 +81,11 @@ export default function App() {
   } else {
     content = (
       <>
-        {loading && (
+        {loading && !waking && <p className="note">Loading events…</p>}
+        {waking && (
           <p className="note">
-            Loading events… the server is on a free tier, so the first load can
-            take up to a minute.
+            Waking up the server… it runs on a free tier and sleeps when idle,
+            so this can take a minute or two. Retrying automatically.
           </p>
         )}
         {error && <p className="note error">Could not load events: {error}</p>}
